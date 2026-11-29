@@ -3,10 +3,10 @@
 <section class="border-b border-luxury-border">
     <div class="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 lg:px-8">
         @if ($section->heading)
-            <{{ $headingTag ?? 'h2' }} class="text-2xl font-semibold text-luxury-white sm:text-3xl">{{ __($section->heading) }}</{{ $headingTag ?? 'h2' }}>
+            <h2 class="text-2xl font-semibold text-luxury-white sm:text-3xl">{{ __($section->heading) }}</h2>
         @endif
         <div class="richtext-content mt-4 text-luxury-muted">
-            {!! resolve_internal_links(__($section->body)) !!}
+            {!! __($section->body) !!}
         </div>
     </div>
 </section>

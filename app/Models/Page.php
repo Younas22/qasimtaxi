@@ -24,17 +24,6 @@ class Page extends Model
         'terms' => 'Terms & Conditions',
         'refund-policy' => 'Refund Policy',
         'cookie-policy' => 'Cookie Policy',
-        'taxi-maastricht-brussels-airport' => 'Taxi naar Maastricht Aachen Airport & Brussels Airport',
-    ];
-
-    /**
-     * Dedicated SEO landing pages — rendered exactly like a service page
-     * (compact banner + booking widget, "Services" breadcrumb) but kept out
-     * of the header/sidebar/footer menus so they're only reached through
-     * contextual links, never a sitewide exact-match keyword link.
-     */
-    public const LANDING_PAGES = [
-        'taxi-maastricht-brussels-airport',
     ];
 
     /**
@@ -61,23 +50,6 @@ class Page extends Model
         'refund-policy',
         'cookie-policy',
     ];
-
-    /**
-     * Pages that use the service-page layout: the six SERVICE_PAGES plus
-     * any LANDING_PAGES.
-     */
-    public static function isServiceLike(string $slug): bool
-    {
-        return in_array($slug, self::SERVICE_PAGES, true) || in_array($slug, self::LANDING_PAGES, true);
-    }
-
-    /**
-     * Pages never listed in the primary navigation menus.
-     */
-    public static function isExcludedFromNav(string $slug): bool
-    {
-        return in_array($slug, self::LEGAL_PAGES, true) || self::isServiceLike($slug);
-    }
 
     protected $fillable = [
         'slug',

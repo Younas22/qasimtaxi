@@ -8,7 +8,7 @@
     $awaitingPayment = $booking->status === 'pending' && $booking->payment_status !== 'paid' && $gatewaysReady;
 @endphp
 
-<x-layouts.public :title="'Booking Received'" :robots-index="false" :robots-follow="false">
+<x-layouts.public :title="'Booking Received'">
     {{--
         Always-dark, regardless of the site's own light/dark toggle — a
         payment/confirmation screen reads as a checkout page, not a
@@ -64,7 +64,7 @@
                         </div>
                         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                             @if ($phone)
-                                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}"
+                                <a href="tel:{{ $phone }}"
                                     class="group flex min-h-[3.25rem] items-center gap-3 rounded-xl border border-luxury-border bg-luxury-charcoal px-4 py-3.5 transition
                                            hover:border-blue-400/40 hover:bg-luxury-slate
                                            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/50

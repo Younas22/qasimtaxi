@@ -106,7 +106,7 @@
                 @endif
 
                 @if ($officePhone)
-                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $officePhone) }}" class="flex items-start gap-3 rounded-xl border border-luxury-border bg-luxury-charcoal p-4 transition hover:border-luxury-gold/40">
+                    <a href="tel:{{ $officePhone }}" class="flex items-start gap-3 rounded-xl border border-luxury-border bg-luxury-charcoal p-4 transition hover:border-luxury-gold/40">
                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-luxury-gold/10 text-luxury-gold">
                             <x-icon name="phone" class="h-5 w-5" />
                         </span>
@@ -150,17 +150,19 @@
                             <p class="text-sm font-medium text-luxury-white">{{ __('Working Hours') }}</p>
                             <dl class="mt-1.5 space-y-0.5">
                                 @foreach ($businessHours as $day => $dayHours)
-                                    <div class="flex items-center justify-between gap-3 text-sm text-luxury-muted">
+                                    <div class="flex items-start justify-between gap-3 text-sm text-luxury-muted">
                                         <dt>{{ __(ucfirst($day)) }}</dt>
-                                        <dd>
+                                        <dd class="text-end">
                                             @if ($dayHours['closed'])
                                                 {{ __('Closed') }}
-                                            @elseif ($dayHours['open'] === $dayHours['close'])
-                                                {{ __('Open 24 hours') }}
                                             @else
-                                                {{ \Illuminate\Support\Carbon::parse($dayHours['open'])->format(app()->getLocale() === 'en' ? 'g:i A' : 'H:i') }}
-                                                –
-                                                {{ \Illuminate\Support\Carbon::parse($dayHours['close'])->format(app()->getLocale() === 'en' ? 'g:i A' : 'H:i') }}
+                                                @foreach ($dayHours['slots'] as $slot)
+                                                    <span class="block">
+                                                        {{ \Illuminate\Support\Carbon::parse($slot['open'])->format('g:i A') }}
+                                                        –
+                                                        {{ \Illuminate\Support\Carbon::parse($slot['close'])->format('g:i A') }}
+                                                    </span>
+                                                @endforeach
                                             @endif
                                         </dd>
                                     </div>

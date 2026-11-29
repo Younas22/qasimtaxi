@@ -175,18 +175,39 @@ class Setting extends Model
      * public Contact page never have to deal with a partially-missing
      * structure.
      *
-     * @return array<string, array{open: string, close: string, closed: bool}>
+     * Each day carries one or more time slots (e.g. 00:00–17:30 and
+     * 23:30–23:59). Legacy rows that only stored a single open/close pair
+     * are upgraded to a one-slot list on read. `open`/`close` mirror the
+     * first slot for any caller that still expects a single range.
+     *
+     * @return array<string, array{open: string, close: string, closed: bool, slots: array<int, array{open: string, close: string}>}>
      */
     public function getBusinessHoursListAttribute(): array
     {
         $stored = $this->business_hours ?? [];
 
-        return collect(self::DAYS)->mapWithKeys(fn ($day) => [
-            $day => [
-                'open' => $stored[$day]['open'] ?? '09:00',
-                'close' => $stored[$day]['close'] ?? '18:00',
-                'closed' => $stored[$day]['closed'] ?? false,
-            ],
-        ])->all();
+        return collect(self::DAYS)->mapWithKeys(function ($day) use ($stored) {
+            $entry = $stored[$day] ?? [];
+
+            $slots = collect($entry['slots'] ?? [])
+                ->filter(fn ($slot) => ! empty($slot['open']) && ! empty($slot['close']))
+                ->map(fn ($slot) => ['open' => $slot['open'], 'close' => $slot['close']])
+                ->values()
+                ->all();
+
+            if (empty($slots)) {
+                $slots = [[
+                    'open' => $entry['open'] ?? '09:00',
+                    'close' => $entry['close'] ?? '18:00',
+                ]];
+            }
+
+            return [$day => [
+                'open' => $slots[0]['open'],
+                'close' => $slots[0]['close'],
+                'closed' => (bool) ($entry['closed'] ?? false),
+                'slots' => $slots,
+            ]];
+        })->all();
     }
 }

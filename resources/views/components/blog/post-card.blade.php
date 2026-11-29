@@ -3,7 +3,7 @@
 <article class="group overflow-hidden rounded-2xl border border-luxury-border bg-luxury-charcoal transition hover:border-luxury-gold/40">
     <a href="{{ route('blog.show', $post->slug) }}" class="block aspect-[16/9] overflow-hidden bg-luxury-graphite">
         @if ($post->featured_image_url)
-            <x-lazy-image :src="$post->featured_image_url" :alt="$post->featured_image_alt_text" img-class="h-full w-full object-cover group-hover:scale-105" />
+            <x-lazy-image :src="$post->featured_image_url" :alt="$post->title" img-class="h-full w-full object-cover group-hover:scale-105" />
         @else
             <div class="flex h-full w-full items-center justify-center text-luxury-muted">
                 <x-icon name="pencil" class="h-8 w-8" />
@@ -27,7 +27,7 @@
             @else
                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-luxury-gold/10 text-[10px] font-semibold text-luxury-gold">A</span>
             @endif
-            <span class="truncate">{{ $post->author?->name ?? setting('company_name', __('Admin')) }}</span>
+            <span class="truncate">{{ $post->author?->name ?? __('Admin') }}</span>
             <span>&middot;</span>
             <span>{{ $post->published_at?->format('M d, Y') }}</span>
         </div>

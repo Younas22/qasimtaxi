@@ -176,11 +176,6 @@
                     </label>
                 @endif
                 <x-admin.input-error :messages="$errors->get('featured_image')" />
-                <div>
-                    <x-admin.input-label for="featured_image_alt" value="{{ __('Image Alt Text') }}" />
-                    <x-admin.text-input id="featured_image_alt" name="featured_image_alt" type="text" value="{{ old('featured_image_alt', $post?->featured_image_alt) }}" />
-                    <x-admin.input-error :messages="$errors->get('featured_image_alt')" />
-                </div>
             </div>
         </div>
     </div>

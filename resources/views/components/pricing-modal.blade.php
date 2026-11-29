@@ -5,7 +5,7 @@
 
 @php
     $globalPricing = \App\Models\PricingRule::global();
-    $formatTime = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format(app()->getLocale() === 'en' ? 'g:i A' : 'H:i') : null;
+    $formatTime = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('g:i A') : null;
 
     $priceSections = [
         [

@@ -303,14 +303,33 @@
                     <p class="mb-4 text-xs text-luxury-muted">{{ __('Set your opening hours for each day, shown on the Contact page.') }}</p>
 
                     <div class="space-y-2">
-                        @php $businessHours = old('hours', $settings->business_hours_list); @endphp
+                        @php
+                            $savedHours = $settings->business_hours_list;
+                            $oldHours = old('hours');
+                        @endphp
                         @foreach (\App\Models\Setting::DAYS as $day)
-                            @php $dayHours = $businessHours[$day] ?? ['open' => '09:00', 'close' => '18:00', 'closed' => false]; @endphp
-                            <div class="flex flex-wrap items-center gap-4 rounded-xl border border-luxury-border/60 bg-luxury-graphite/30 px-4 py-3"
-                                x-data="{ dayOpen: {{ \Illuminate\Support\Js::from(! ($dayHours['closed'] ?? false)) }} }">
-                                <p class="w-28 shrink-0 text-sm font-medium text-luxury-white">{{ __(ucfirst($day)) }}</p>
+                            @php
+                                $dayHours = $savedHours[$day];
+                                if (is_array($oldHours)) {
+                                    $oldSlots = array_values(array_filter($oldHours[$day]['slots'] ?? [], fn ($slot) => is_array($slot)));
+                                    $dayHours['slots'] = $oldSlots ?: $dayHours['slots'];
+                                    $dayHours['closed'] = ! empty($oldHours[$day]['closed']);
+                                }
+                                $daySlots = collect($dayHours['slots'])->map(fn ($slot) => ['open' => $slot['open'] ?? '', 'close' => $slot['close'] ?? ''])->values();
+                            @endphp
+                            <div class="flex flex-wrap items-start gap-4 rounded-xl border border-luxury-border/60 bg-luxury-graphite/30 px-4 py-3"
+                                x-data="{
+                                    dayOpen: {{ \Illuminate\Support\Js::from(! ($dayHours['closed'] ?? false)) }},
+                                    slots: {{ \Illuminate\Support\Js::from($daySlots) }},
+                                    addSlot() {
+                                        const last = this.slots[this.slots.length - 1];
+                                        this.slots.push({ open: last ? last.close : '09:00', close: '23:59' });
+                                    },
+                                    removeSlot(i) { if (this.slots.length > 1) this.slots.splice(i, 1); },
+                                }">
+                                <p class="w-28 shrink-0 pt-2 text-sm font-medium text-luxury-white">{{ __(ucfirst($day)) }}</p>
 
-                                <label class="flex shrink-0 cursor-pointer items-center gap-2.5">
+                                <label class="flex shrink-0 cursor-pointer items-center gap-2.5 pt-1.5">
                                     <span class="relative inline-flex items-center">
                                         <input type="checkbox" x-model="dayOpen" class="peer sr-only">
                                         <span class="h-6 w-11 rounded-full bg-luxury-slate transition peer-checked:bg-luxury-gold peer-focus-visible:ring-2 peer-focus-visible:ring-luxury-gold peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-luxury-black"></span>
@@ -320,14 +339,24 @@
                                 </label>
                                 <input type="hidden" name="hours[{{ $day }}][closed]" :value="dayOpen ? '' : '1'">
 
-                                <div class="flex flex-1 items-center gap-2" x-show="dayOpen">
-                                    <input type="time" name="hours[{{ $day }}][open]" value="{{ $dayHours['open'] ?? '09:00' }}" :disabled="!dayOpen"
-                                        class="rounded-lg border border-luxury-border bg-luxury-charcoal px-3 py-2 text-sm text-luxury-white focus:border-luxury-gold focus:outline-none focus:ring-1 focus:ring-luxury-gold transition">
-                                    <span class="text-xs text-luxury-muted">{{ __('to') }}</span>
-                                    <input type="time" name="hours[{{ $day }}][close]" value="{{ $dayHours['close'] ?? '18:00' }}" :disabled="!dayOpen"
-                                        class="rounded-lg border border-luxury-border bg-luxury-charcoal px-3 py-2 text-sm text-luxury-white focus:border-luxury-gold focus:outline-none focus:ring-1 focus:ring-luxury-gold transition">
+                                {{-- Slots are always submitted (even when closed) so the saved times survive toggling a day off and on. --}}
+                                <div class="flex-1 space-y-2" :class="dayOpen ? '' : 'hidden'">
+                                    <template x-for="(slot, i) in slots" :key="i">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <input type="time" :name="`hours[{{ $day }}][slots][${i}][open]`" x-model="slot.open"
+                                                class="rounded-lg border border-luxury-border bg-luxury-charcoal px-3 py-2 text-sm text-luxury-white focus:border-luxury-gold focus:outline-none focus:ring-1 focus:ring-luxury-gold transition">
+                                            <span class="text-xs text-luxury-muted">{{ __('to') }}</span>
+                                            <input type="time" :name="`hours[{{ $day }}][slots][${i}][close]`" x-model="slot.close"
+                                                class="rounded-lg border border-luxury-border bg-luxury-charcoal px-3 py-2 text-sm text-luxury-white focus:border-luxury-gold focus:outline-none focus:ring-1 focus:ring-luxury-gold transition">
+                                            <button type="button" x-show="slots.length > 1" @click="removeSlot(i)"
+                                                class="rounded-lg border border-luxury-border px-2.5 py-2 text-xs text-luxury-muted transition hover:border-red-500/60 hover:text-red-400"
+                                                title="{{ __('Remove time slot') }}">&times;</button>
+                                        </div>
+                                    </template>
+                                    <button type="button" @click="addSlot()" x-show="slots.length < 6"
+                                        class="text-xs font-medium text-luxury-gold transition hover:text-luxury-gold-light">+ {{ __('Add hours') }}</button>
                                 </div>
-                                <p class="flex-1 text-xs text-luxury-muted" x-show="!dayOpen" x-cloak>{{ __('Closed all day') }}</p>
+                                <p class="flex-1 pt-2 text-xs text-luxury-muted" x-show="!dayOpen" x-cloak>{{ __('Closed all day') }}</p>
                             </div>
                         @endforeach
                     </div>

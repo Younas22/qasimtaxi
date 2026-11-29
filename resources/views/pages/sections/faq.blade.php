@@ -16,7 +16,7 @@
             @if ($section->heading || $section->subheading)
                 <div class="text-center">
                     @if ($section->heading)
-                        <{{ $headingTag ?? 'h2' }} class="text-2xl font-semibold text-luxury-white sm:text-3xl">{{ __($section->heading) }}</{{ $headingTag ?? 'h2' }}>
+                        <h2 class="text-2xl font-semibold text-luxury-white sm:text-3xl">{{ __($section->heading) }}</h2>
                     @endif
                     @if ($section->subheading)
                         <p class="mt-3 text-luxury-muted">{{ __($section->subheading) }}</p>
@@ -43,7 +43,7 @@
                         <button type="button" @click="activeCategory = {{ \Illuminate\Support\Js::from($category) }}"
                             class="rounded-full border px-4 py-2 text-xs font-medium transition"
                             :class="activeCategory === {{ \Illuminate\Support\Js::from($category) }} ? 'border-luxury-gold bg-luxury-gold/10 text-luxury-gold' : 'border-luxury-border text-luxury-muted hover:border-luxury-gold/40 hover:text-luxury-gold'">
-                            {{ __($category) }}
+                            {{ $category }}
                         </button>
                     @endforeach
                 </div>

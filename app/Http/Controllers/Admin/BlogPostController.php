@@ -112,7 +112,6 @@ class BlogPostController extends Controller
             'excerpt' => ['nullable', 'string', 'max:500'],
             'body' => ['required', 'string'],
             'featured_image' => ['nullable', 'image', 'max:4096'],
-            'featured_image_alt' => ['nullable', 'string', 'max:255'],
             'status' => ['required', Rule::in(array_keys(BlogPost::STATUSES))],
             'published_at' => ['nullable', 'date'],
             'meta_title' => ['nullable', 'string', 'max:255'],

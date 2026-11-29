@@ -41,7 +41,7 @@
                 <ul class="mt-4 space-y-2.5">
                     @foreach (\App\Models\Page::PAGES as $slug => $label)
                         @continue(! isset($navPages[$slug]))
-                        @continue(\App\Models\Page::isExcludedFromNav($slug))
+                        @continue(in_array($slug, \App\Models\Page::LEGAL_PAGES, true) || in_array($slug, \App\Models\Page::SERVICE_PAGES, true))
                         <li>
                             <a href="{{ $slug === 'home' ? route('pages.home') : route('pages.show', $slug) }}"
                                 class="group flex items-center gap-1.5 text-sm text-luxury-muted transition hover:text-luxury-gold">
@@ -120,7 +120,7 @@
                     @endif
                     @if (setting('phone'))
                         <li>
-                            <a href="tel:{{ preg_replace('/[^0-9+]/', '', setting('phone')) }}" class="group flex items-center gap-3">
+                            <a href="tel:{{ setting('phone') }}" class="group flex items-center gap-3">
                                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-luxury-border bg-luxury-graphite/60 text-luxury-muted transition group-hover:border-luxury-gold/40 group-hover:text-luxury-gold">
                                     <x-icon name="phone" class="h-4 w-4" />
                                 </span>

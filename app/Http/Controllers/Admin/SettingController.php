@@ -56,8 +56,9 @@ class SettingController extends Controller
             'whatsapp' => ['nullable', 'string', 'max:30'],
             'google_maps_embed_url' => ['nullable', 'url', 'max:2000'],
             'hours' => ['nullable', 'array'],
-            'hours.*.open' => ['nullable', 'date_format:H:i'],
-            'hours.*.close' => ['nullable', 'date_format:H:i'],
+            'hours.*.slots' => ['nullable', 'array', 'max:6'],
+            'hours.*.slots.*.open' => ['nullable', 'date_format:H:i'],
+            'hours.*.slots.*.close' => ['nullable', 'date_format:H:i'],
             'hours.*.closed' => ['nullable', 'boolean'],
             'timezone' => ['required', 'timezone'],
             'default_country' => ['nullable', 'string', 'size:2', 'exists:dial_codes,iso2'],
@@ -89,13 +90,25 @@ class SettingController extends Controller
         $data['default_robots_index'] = $request->boolean('default_robots_index');
         $data['default_robots_follow'] = $request->boolean('default_robots_follow');
 
-        $data['business_hours'] = collect(Setting::DAYS)->mapWithKeys(fn ($day) => [
-            $day => [
-                'open' => $data['hours'][$day]['open'] ?? '09:00',
-                'close' => $data['hours'][$day]['close'] ?? '18:00',
+        $data['business_hours'] = collect(Setting::DAYS)->mapWithKeys(function ($day) use ($data, $request) {
+            $slots = collect($data['hours'][$day]['slots'] ?? [])
+                ->filter(fn ($slot) => ! empty($slot['open']) && ! empty($slot['close']))
+                ->map(fn ($slot) => ['open' => $slot['open'], 'close' => $slot['close']])
+                ->sortBy('open')
+                ->values()
+                ->all();
+
+            if (empty($slots)) {
+                $slots = [['open' => '09:00', 'close' => '18:00']];
+            }
+
+            return [$day => [
+                'open' => $slots[0]['open'],
+                'close' => $slots[0]['close'],
                 'closed' => $request->boolean("hours.{$day}.closed"),
-            ],
-        ])->all();
+                'slots' => $slots,
+            ]];
+        })->all();
         unset($data['hours']);
 
         $settings = Setting::current();
