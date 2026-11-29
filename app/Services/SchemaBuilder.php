@@ -42,6 +42,15 @@ class SchemaBuilder
         $schema = organization_schema();
 
         $schema['@type'] = self::SCHEMA_TYPE_MAP[$settings->business_type] ?? 'LocalBusiness';
+        $schema = ['@context' => $schema['@context'], '@type' => $schema['@type'], '@id' => $this->organizationId()] + $schema;
+
+        if ($settings->tagline) {
+            $schema['description'] = __($settings->tagline);
+        }
+
+        if ($address = $this->postalAddress($settings)) {
+            $schema['address'] = $address;
+        }
 
         if ($settings->office_lat && $settings->office_lng) {
             $schema['geo'] = [
@@ -65,6 +74,52 @@ class SchemaBuilder
     }
 
     /**
+     * Stable identifier for the site-wide business entity, so page-level
+     * blocks (WebPage, Service, BlogPosting) can reference it instead of
+     * repeating a second, possibly conflicting, copy of the business.
+     */
+    public function organizationId(): string
+    {
+        // Same "/#business" id the admin-authored custom schema on the
+        // service pages already uses, so both describe one entity.
+        return rtrim(url('/'), '/').'/#business';
+    }
+
+    public function websiteId(): string
+    {
+        return rtrim(url('/'), '/').'/#website';
+    }
+
+    /**
+     * Splits the single admin-entered address line ("Street 1, 3740 City,
+     * Country") into PostalAddress parts when it follows that common
+     * Belgian/Dutch format; anything else stays a plain streetAddress
+     * rather than guessing.
+     *
+     * @return array<string, string>|null
+     */
+    private function postalAddress(Setting $settings): ?array
+    {
+        $address = trim((string) $settings->address);
+
+        if ($address === '') {
+            return null;
+        }
+
+        if (preg_match('/^(?<street>.+?),\s*(?<postal>\d{4,5}(?:\s?[A-Z]{2})?)\s+(?<city>[^,]+?)(?:,\s*(?<country>[^,]+))?$/u', $address, $m)) {
+            return array_filter([
+                '@type' => 'PostalAddress',
+                'streetAddress' => trim($m['street']),
+                'postalCode' => trim($m['postal']),
+                'addressLocality' => trim($m['city']),
+                'addressCountry' => $settings->default_country ?: (isset($m['country']) ? trim($m['country']) : null),
+            ]);
+        }
+
+        return ['@type' => 'PostalAddress', 'streetAddress' => $address];
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     private function openingHours(Setting $settings): array
@@ -81,12 +136,17 @@ class SchemaBuilder
                 continue;
             }
 
+            // Identical open/close times (e.g. 00:00–00:00) is how the
+            // admin form expresses "open the whole day" — schema.org reads
+            // 00:00–00:00 as zero opening time, so spell out the full day.
             foreach ($hours['slots'] as $slot) {
+                $allDay = $slot['open'] === $slot['close'];
+
                 $specs[] = [
                     '@type' => 'OpeningHoursSpecification',
                     'dayOfWeek' => 'https://schema.org/'.$days[$day],
-                    'opens' => $slot['open'],
-                    'closes' => $slot['close'],
+                    'opens' => $allDay ? '00:00' : $slot['open'],
+                    'closes' => $allDay ? '23:59' : $slot['close'],
                 ];
             }
         }
@@ -102,9 +162,72 @@ class SchemaBuilder
         return [
             '@context' => 'https://schema.org',
             '@type' => 'WebSite',
+            '@id' => $this->websiteId(),
             'name' => setting('company_name'),
             'url' => url('/'),
+            'inLanguage' => $this->language(),
+            'publisher' => ['@id' => $this->organizationId()],
         ];
+    }
+
+    /**
+     * BCP 47 language of the rendered page — Belgian Dutch for the
+     * site's primary "nl" locale.
+     */
+    public function language(): string
+    {
+        $locale = str_replace('_', '-', app()->getLocale());
+
+        return $locale === 'nl' ? 'nl-BE' : $locale;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function webPage(string $name, ?string $description = null, ?string $canonicalOverride = null): array
+    {
+        $url = $canonicalOverride ?: url()->current();
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'WebPage',
+            '@id' => $url.'#webpage',
+            'url' => $url,
+            'name' => seo_title($name),
+            'description' => $description,
+            'inLanguage' => $this->language(),
+            'isPartOf' => ['@id' => $this->websiteId()],
+            'about' => ['@id' => $this->organizationId()],
+        ]);
+    }
+
+    /**
+     * A service the business itself offers on this page, provided by the
+     * site-wide business entity (referenced by @id, not duplicated).
+     *
+     * @return array<string, mixed>
+     */
+    public function service(string $name, ?string $description = null, ?string $canonicalOverride = null): array
+    {
+        $url = $canonicalOverride ?: url()->current();
+        $settings = Setting::current();
+
+        return array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'Service',
+            '@id' => $url.'#service',
+            'name' => $name,
+            'description' => $description,
+            'serviceType' => 'Taxivervoer',
+            'url' => $url,
+            'provider' => ['@id' => $this->organizationId()],
+            'areaServed' => $this->postalAddress($settings)['addressLocality'] ?? null,
+            'availableChannel' => array_filter([
+                '@type' => 'ServiceChannel',
+                'serviceUrl' => $url,
+                'servicePhone' => $settings->phone ? ['@type' => 'ContactPoint', 'telephone' => $settings->phone, 'contactType' => 'reservations'] : null,
+            ]),
+        ]);
     }
 
     /**
@@ -117,10 +240,12 @@ class SchemaBuilder
             ->filter(fn ($item) => filled($item['question'] ?? null) && filled($item['answer'] ?? null))
             ->map(fn ($item) => [
                 '@type' => 'Question',
-                'name' => strip_tags($item['question']),
+                // Same __() pass the visible accordion applies, so the
+                // schema always matches the text a visitor actually reads.
+                'name' => strip_tags(__($item['question'])),
                 'acceptedAnswer' => [
                     '@type' => 'Answer',
-                    'text' => strip_tags($item['answer']),
+                    'text' => strip_tags(__($item['answer'])),
                 ],
             ])
             ->values();

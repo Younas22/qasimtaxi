@@ -117,7 +117,7 @@
         <nav class="hidden flex-1 items-center justify-center gap-8 lg:flex">
             @foreach (\App\Models\Page::PAGES as $slug => $label)
                 @continue(! isset($navPages[$slug]))
-                @continue(in_array($slug, \App\Models\Page::LEGAL_PAGES, true) || in_array($slug, \App\Models\Page::SERVICE_PAGES, true))
+                @continue(\App\Models\Page::isExcludedFromNav($slug))
                 @continue($slug === 'faq' || $slug === 'home')
 
                 @if ($slug === 'services' && $navServiceLinks->isNotEmpty())

@@ -10,7 +10,7 @@
             @if ($section->heading || $section->subheading)
                 <div class="mx-auto max-w-2xl text-center">
                     @if ($section->heading)
-                        <h2 class="text-2xl font-semibold text-luxury-white sm:text-3xl">{{ __($section->heading) }}</h2>
+                        <{{ $headingTag ?? 'h2' }} class="text-2xl font-semibold text-luxury-white sm:text-3xl">{{ __($section->heading) }}</{{ $headingTag ?? 'h2' }}>
                     @endif
                     @if ($section->subheading)
                         <p class="mt-3 text-luxury-muted">{{ __($section->subheading) }}</p>

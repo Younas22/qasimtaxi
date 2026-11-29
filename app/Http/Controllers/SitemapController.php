@@ -72,6 +72,12 @@ class SitemapController extends Controller
             'User-agent: *',
             'Disallow: /admin',
             'Disallow: /booking/invoice',
+            // Private, per-customer pages — confirmations, payment links,
+            // customer/driver panels. CSS/JS/images stay crawlable.
+            'Disallow: /booking/confirmation',
+            'Disallow: /booking/pay',
+            'Disallow: /account',
+            'Disallow: /driver',
             '',
             'Sitemap: '.url('/sitemap.xml'),
         ]);

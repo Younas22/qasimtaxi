@@ -79,7 +79,7 @@
         </a>
         @foreach (\App\Models\Page::PAGES as $slug => $label)
             @continue(! isset($navPages[$slug]))
-            @continue($slug === 'home' || in_array($slug, \App\Models\Page::LEGAL_PAGES, true) || in_array($slug, \App\Models\Page::SERVICE_PAGES, true))
+            @continue($slug === 'home' || \App\Models\Page::isExcludedFromNav($slug))
             <a href="{{ route('pages.show', $slug) }}" @click="sidebarOpen = false"
                 class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition {{ $currentSlug === $slug ? 'bg-luxury-gold/10 text-luxury-gold' : 'text-luxury-muted hover:bg-luxury-graphite hover:text-luxury-white' }}">
                 <x-icon name="{{ match ($slug) {

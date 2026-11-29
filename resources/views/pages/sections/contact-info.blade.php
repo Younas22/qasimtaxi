@@ -106,7 +106,7 @@
                 @endif
 
                 @if ($officePhone)
-                    <a href="tel:{{ $officePhone }}" class="flex items-start gap-3 rounded-xl border border-luxury-border bg-luxury-charcoal p-4 transition hover:border-luxury-gold/40">
+                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $officePhone) }}" class="flex items-start gap-3 rounded-xl border border-luxury-border bg-luxury-charcoal p-4 transition hover:border-luxury-gold/40">
                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-luxury-gold/10 text-luxury-gold">
                             <x-icon name="phone" class="h-5 w-5" />
                         </span>
@@ -158,9 +158,13 @@
                                             @else
                                                 @foreach ($dayHours['slots'] as $slot)
                                                     <span class="block">
-                                                        {{ \Illuminate\Support\Carbon::parse($slot['open'])->format('g:i A') }}
-                                                        –
-                                                        {{ \Illuminate\Support\Carbon::parse($slot['close'])->format('g:i A') }}
+                                                        @if ($slot['open'] === $slot['close'])
+                                                            {{ __('Open 24 hours') }}
+                                                        @else
+                                                            {{ \Illuminate\Support\Carbon::parse($slot['open'])->format(app()->getLocale() === 'en' ? 'g:i A' : 'H:i') }}
+                                                            –
+                                                            {{ \Illuminate\Support\Carbon::parse($slot['close'])->format(app()->getLocale() === 'en' ? 'g:i A' : 'H:i') }}
+                                                        @endif
                                                     </span>
                                                 @endforeach
                                             @endif

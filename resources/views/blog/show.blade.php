@@ -16,7 +16,19 @@
     ]" />
     @if ($post->featured_image_url)
         <div class="mx-auto max-w-6xl px-4 pt-12 sm:px-6 lg:px-8">
-            <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}" class="mx-auto max-h-[32rem] w-full rounded-2xl object-contain">
+            {{-- The featured image is this page's LCP element: loaded eagerly
+                 with high priority, with intrinsic width/height so the
+                 layout doesn't shift while it arrives. --}}
+            <img src="{{ $post->featured_image_url }}" alt="{{ $post->featured_image_alt_text }}"
+                @if ($post->featured_image_small_url)
+                    srcset="{{ $post->featured_image_small_url }} 960w, {{ $post->featured_image_url }} {{ $post->featured_image_size[0] ?? 1600 }}w"
+                    sizes="(min-width: 1152px) 1088px, calc(100vw - 2rem)"
+                @endif
+                @if ($post->featured_image_size)
+                    width="{{ $post->featured_image_size[0] }}" height="{{ $post->featured_image_size[1] }}"
+                @endif
+                fetchpriority="high" decoding="async"
+                class="mx-auto h-auto max-h-[32rem] w-full rounded-2xl object-contain">
         </div>
     @endif
 
@@ -25,7 +37,7 @@
             @if (! empty($post->table_of_contents))
                 <aside class="order-2 lg:order-1 lg:col-span-1">
                     <div class="toc-scroll lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto rounded-2xl border border-luxury-border bg-luxury-graphite p-5">
-                        <h3 class="text-sm font-semibold text-luxury-white">{{ __('Table of Contents') }}</h3>
+                        <p class="text-sm font-semibold text-luxury-white">{{ __('Table of Contents') }}</p>
                         <nav class="mt-3 space-y-2.5 text-sm">
                             @foreach ($post->table_of_contents as $item)
                                 <a href="#{{ $item['id'] }}" class="block text-luxury-muted transition hover:text-luxury-gold {{ $item['level'] === 3 ? 'ps-4 text-xs' : '' }}">
@@ -54,7 +66,7 @@
                         </span>
                         <span>&middot;</span>
                     @endif
-                    <span>{{ $post->published_at?->format('M d, Y') }}</span>
+                    <time datetime="{{ $post->published_at?->toDateString() }}">{{ $post->published_at?->locale(app()->getLocale())->translatedFormat('j F Y') }}</time>
                     <span>&middot;</span>
                     <span>{{ $post->reading_time }} {{ __('min read') }}</span>
                     <span>&middot;</span>
@@ -66,7 +78,7 @@
                 </div>
 
                 <div class="richtext-content mt-8 text-luxury-muted">
-                    {!! $post->body_with_heading_ids !!}
+                    {!! resolve_internal_links($post->body_with_heading_ids) !!}
                 </div>
 
                 @if ($post->tags->isNotEmpty())

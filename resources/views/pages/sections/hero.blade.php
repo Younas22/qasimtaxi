@@ -6,7 +6,7 @@
     // instead of the homepage's full-screen cinematic hero. Passing $page
     // in from pages/show.blade.php is what lets this one shared partial
     // tell the two apart.
-    $isCompactBanner = $page && in_array($page->slug, \App\Models\Page::SERVICE_PAGES, true);
+    $isCompactBanner = $page && \App\Models\Page::isServiceLike($page->slug);
 
     // Book Now / Call Now / phone number / the Pricing modal / any custom
     // link an admin has added — each with its own desktop/mobile

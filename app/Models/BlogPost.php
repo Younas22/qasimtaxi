@@ -29,6 +29,7 @@ class BlogPost extends Model
         'excerpt',
         'body',
         'featured_image',
+        'featured_image_alt',
         'status',
         'is_featured',
         'views_count',
@@ -107,6 +108,49 @@ class BlogPost extends Model
     public function getFeaturedImageUrlAttribute(): ?string
     {
         return $this->featured_image ? asset('public/uploads/blogs/'.$this->featured_image) : null;
+    }
+
+    /**
+     * Alt text for the featured image — the admin-written description when
+     * set, otherwise the post title as before.
+     */
+    public function getFeaturedImageAltTextAttribute(): string
+    {
+        return $this->featured_image_alt ?: $this->title;
+    }
+
+    /**
+     * Intrinsic pixel size of the featured image (for width/height
+     * attributes that prevent layout shift), or null if unreadable.
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    public function getFeaturedImageSizeAttribute(): ?array
+    {
+        $path = $this->featured_image ? public_path('uploads/blogs/'.$this->featured_image) : null;
+
+        if (! $path || ! is_file($path)) {
+            return null;
+        }
+
+        $size = @getimagesize($path);
+
+        return $size ? [$size[0], $size[1]] : null;
+    }
+
+    /**
+     * Smaller "-960" variant for responsive srcset, when one was uploaded
+     * next to the original.
+     */
+    public function getFeaturedImageSmallUrlAttribute(): ?string
+    {
+        if (! $this->featured_image) {
+            return null;
+        }
+
+        $small = preg_replace('/(\.[a-z0-9]+)$/i', '-960$1', $this->featured_image);
+
+        return is_file(public_path('uploads/blogs/'.$small)) ? asset('public/uploads/blogs/'.$small) : null;
     }
 
     public function getStatusLabelAttribute(): string

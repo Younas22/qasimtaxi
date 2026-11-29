@@ -334,7 +334,7 @@ class PageSectionController extends Controller
      */
     private function isCompactHeroImage(string $type, Page $page): bool
     {
-        return $type === 'hero' && in_array($page->slug, Page::SERVICE_PAGES, true);
+        return $type === 'hero' && Page::isServiceLike($page->slug);
     }
 
     /**

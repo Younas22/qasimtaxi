@@ -63,22 +63,36 @@ class BlogController extends Controller
             ->orderBy('id')
             ->first();
 
-        $jsonLd = [
+        $schemaBuilder = app(\App\Services\SchemaBuilder::class);
+        $postUrl = $post->canonical_override ?: url()->current();
+        $imageSize = $post->featured_image_size;
+
+        $jsonLd = array_filter([
             '@context' => 'https://schema.org',
-            '@type' => 'Article',
+            '@type' => 'BlogPosting',
+            '@id' => $postUrl.'#article',
             'headline' => $post->title,
             'description' => $post->meta_description ?: $post->excerpt_or_summary,
-            'image' => $post->featured_image_url,
+            'image' => $post->featured_image_url ? array_filter([
+                '@type' => 'ImageObject',
+                'url' => $post->featured_image_url,
+                'width' => $imageSize[0] ?? null,
+                'height' => $imageSize[1] ?? null,
+                'caption' => $post->featured_image_alt,
+            ]) : null,
             'datePublished' => $post->published_at?->toIso8601String(),
             'dateModified' => $post->updated_at?->toIso8601String(),
-            'author' => ['@type' => 'Person', 'name' => $post->author?->name ?? setting('company_name', config('app.name'))],
-            'publisher' => [
-                '@type' => 'Organization',
-                'name' => setting('company_name', config('app.name')),
-                'logo' => ['@type' => 'ImageObject', 'url' => setting('logo_url')],
-            ],
-            'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => url()->current()],
-        ];
+            'inLanguage' => $schemaBuilder->language(),
+            'articleSection' => $post->category?->name,
+            'keywords' => $post->meta_keywords,
+            'wordCount' => str_word_count(strip_tags((string) $post->body)),
+            'author' => $post->author
+                ? ['@type' => 'Person', 'name' => $post->author->name]
+                : ['@id' => $schemaBuilder->organizationId()],
+            'publisher' => ['@id' => $schemaBuilder->organizationId()],
+            'isPartOf' => ['@id' => $schemaBuilder->websiteId()],
+            'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => $postUrl],
+        ]);
 
         return view('blog.show', [
             'post' => $post,

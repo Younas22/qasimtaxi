@@ -51,7 +51,7 @@
         </a>
 
         @if ($phone)
-            <a href="tel:{{ $phone }}" class="tap-scale flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-luxury-muted">
+            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $phone) }}" class="tap-scale flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-luxury-muted">
                 <x-icon name="phone" class="h-5 w-5" />
                 {{ __('Call') }}
             </a>

@@ -3,11 +3,24 @@
     $pageHeading = $isAirport
         ? __('Taxi to :area', ['area' => $area->name])
         : __('Taxi Service in :area', ['area' => $area->name]);
-    $pageTitle = $area->meta_title ?: $pageHeading;
+    $pageTitle = $area->meta_title ?: ($isAirport
+        ? __('Taxi from Bilzen to :area', ['area' => $area->name])
+        : __('Taxi :area: reserve your ride', ['area' => $area->name]));
+    // Visible intro: the admin-written area description. The meta
+    // description is kept separate and within ~155 characters so search
+    // results don't cut it off mid-sentence.
+    $introText = $area->description
+        ? __($area->description)
+        : __('Reliable taxi service in :area — airport transfers, city rides, and fixed, upfront pricing.', ['area' => $area->name]);
     $metaDescription = $area->meta_description
-        ?: ($area->description
-            ? __($area->description)
-            : __('Reliable taxi service in :area — airport transfers, city rides, and fixed, upfront pricing.', ['area' => $area->name]));
+        ?: (mb_strlen(strip_tags($introText)) <= 158
+            ? strip_tags($introText)
+            : preg_replace('/\s+\S*$/u', '', mb_substr(strip_tags($introText), 0, 155)).'…');
+    // The two airports with a dedicated Bilzen landing page get a
+    // contextual link to it.
+    $dedicatedAirportPage = in_array($area->slug, ['maastricht-aachen-airport', 'brussels-zaventem-airport'], true)
+        && isset(\App\Models\Page::PAGES['taxi-maastricht-brussels-airport'])
+        && \App\Models\Page::where('slug', 'taxi-maastricht-brussels-airport')->where('is_active', true)->exists();
     $breadcrumbItems = [
         ['label' => __('Home'), 'url' => route('pages.home')],
         ['label' => __('Areas'), 'url' => route('pages.show', 'areas')],
@@ -44,8 +57,15 @@
             </h1>
 
             <p class="animate-fade-up delay-1 mx-auto mt-5 max-w-2xl text-base text-luxury-muted">
-                {{ $metaDescription }}
+                {{ $introText }}
             </p>
+
+            @if ($dedicatedAirportPage)
+                <p class="mx-auto mt-3 max-w-2xl text-sm text-luxury-muted">
+                    {{ __('Planning your trip?') }}
+                    <a href="{{ route('pages.show', 'taxi-maastricht-brussels-airport') }}" class="font-semibold text-luxury-gold underline hover:text-luxury-gold-light">{{ __('Read how a taxi from Bilzen to Maastricht Aachen Airport or Brussels Airport works') }}</a>.
+                </p>
+            @endif
 
             <div class="animate-fade-up delay-2 mt-8 flex flex-row items-center justify-center gap-3">
                 <a href="{{ route('pages.home').'#booking-widget' }}"
@@ -54,7 +74,7 @@
                     {{ __('Book Now') }}
                 </a>
                 @if (setting('phone'))
-                    <a href="tel:{{ setting('phone') }}"
+                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', setting('phone')) }}"
                         class="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-luxury-white/30 bg-white/5 px-4 py-3 text-xs font-semibold text-luxury-white backdrop-blur transition hover:border-luxury-white/60 hover:bg-white/10 sm:flex-none sm:gap-2 sm:px-7 sm:py-3.5 sm:text-sm">
                         <x-icon name="phone" class="h-4 w-4 shrink-0" />
                         {{ __('Call Now') }}

@@ -197,3 +197,20 @@ if (! function_exists('device_label')) {
         };
     }
 }
+
+if (! function_exists('resolve_internal_links')) {
+    /**
+     * Turns root-relative links in admin-written HTML (href="/contact")
+     * into absolute URLs for the current install — so content stored as
+     * "/contact" works whether the site runs at the domain root (live) or
+     * in a subfolder (local), and crawlers always get a full URL.
+     */
+    function resolve_internal_links(?string $html): string
+    {
+        return preg_replace_callback(
+            '/\bhref="\/(?!\/)([^"]*)"/',
+            fn ($m) => 'href="'.e(url('/'.html_entity_decode($m[1]))).'"',
+            (string) $html
+        );
+    }
+}
