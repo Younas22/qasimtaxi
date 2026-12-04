@@ -46,6 +46,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'driver.guest' => DriverRedirectIfAuthenticated::class,
         ]);
 
+        // SEO: 301 duplicate URL variants (/index.php/…, /public/…, trailing
+        // slash, upper-case slugs) to the one canonical URL before routing.
+        $middleware->prepend(\App\Http\Middleware\CanonicalPublicUrl::class);
+
         // Locale/currency must be resolved for every request — both the
         // public site and the admin panel — since they drive translated
         // strings and currency() formatting everywhere.
