@@ -45,8 +45,8 @@
             'answer' => __('You pay a fixed price agreed in advance, without a taximeter. Enter your trip in the booking form above to see your price straight away.'),
         ],
         [
-            'question' => __('Can I book a taxi in :area early in the morning or late at night?', ['area' => $area->name]),
-            'answer' => __('Yes. We also drive early in the morning and late at night, for example for airport transfers. Book ahead so we can plan your pickup.'),
+            'question' => __('When can I book a taxi in :area?', ['area' => $area->name]),
+            'answer' => __('You can request a ride online at any time. Our opening hours are listed on the contact page. For an early airport transfer, book ahead so we can plan your pickup.'),
         ],
         [
             'question' => __('Do you drive from :area to the airport?', ['area' => $area->name]),
