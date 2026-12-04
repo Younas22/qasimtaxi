@@ -1,13 +1,26 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Work out the URL prefix this folder is served under ("/" on live,
-    # "/qasimtaxi/" or similar locally) so the same file works everywhere.
+    # Security: the project root is the web root on live, so never serve
+    # project internals directly (logs, config, vendor, backups, dotfiles).
+    RewriteRule ^(app|bootstrap|config|database|docs|resources|routes|storage|tests|vendor|node_modules|\.git|\.claude)(/|$) - [F,L]
+    RewriteRule ^(composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml|vite\.config\.js|cookies\.txt|headers3\.txt|[^/]*\.(md|zip|log|sql|bak|env|live))$ - [F,L]
+    RewriteRule (^|/)\.env - [F,L]
+
+    # Live (served from the domain root, e.g. qasimtaxi.be): serve real
+    # static files straight from public/ (built Vite assets, uploads,
+    # favicon, robots.txt, etc.) without going through PHP.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
+    RewriteRule ^(.*)$ public/$1 [L]
+
+    # Local (served from a subfolder such as "/qasimtaxi/"): work out the
+    # URL prefix this folder is served under, then do the same lookup.
+    # Kept after the live rule so one file works in both places and a
+    # Git deploy never needs a separate live .htaccess.
     RewriteCond $0#%{REQUEST_URI} ^([^#]*)#(.*)\1$
     RewriteRule ^.*$ - [E=APP_BASE:%2]
 
-    # Serve real static files straight from public/ (built Vite assets,
-    # uploads, favicon, robots.txt, etc.) without going through PHP.
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{DOCUMENT_ROOT}%{ENV:APP_BASE}public/$1 -f
     RewriteRule ^(.*)$ public/$1 [L]
